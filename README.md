@@ -245,4 +245,4 @@ These are listed separately because the AI found them, not me:
 
 ### Time spent
 
-Part 2 took approximately **2 hours and 45 minutes** in total. That includes planning, implementation, AI-assisted development, independent review, manual testing, the additional integration tests, the optional feature, and final documentation.
+Part 2 took approximately **2 hours and 45 minutes** of active working time. That includes planning, implementation, AI-assisted development, independent review, manual testing, the additional integration tests, the optional feature, and final documentation.

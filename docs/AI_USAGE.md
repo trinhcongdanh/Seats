@@ -4,24 +4,6 @@ The working log behind the README's "AI usage" section. **Tools:** Claude Code w
 
 Each entry says who did what. "I" is the author. "The AI" is Claude Code.
 
-## Build timeline (clock times seen by the AI during the session, 2026-12-20/21)
-
-These are not the total time spent. Planning and the author's own work are not included. See the README's "Time spent".
-
-| Clock time | Milestone (commit) |
-|---|---|
-| 23:58 | Plan committed; implementation started on branch `build/seats` (`45bd118`) |
-| 00:01 | Scaffold and tooling (`4e73f24`) |
-| 00:04 | Database, signup, cancel with promotion, 14 tests (`d6dbb0b`) |
-| 00:08 | REST API with route-handler tests (`331794d`) |
-| 00:21 | Pages and the signup/cancel UI (`faf674b`) |
-| 00:33 | UI refinement pass (`e859c5c`) |
-| 00:39 | README (`8b640be`) |
-| 00:44 | Fixes from the first independent review (`9ce4559`) |
-| 00:49 | Minor review fixes (`4a171a5`) |
-| 00:59 | Second review's fixes (`a1958c1`) |
-| 01:42–01:49 | Final improvement pass, which I scoped: rollback test (`235eba7`), multi-process concurrency test (`e8256f9`), live updates (`9d9887b`), then docs |
-
 ## Entries
 
 ### 1. REST APIs instead of Server Actions (design)
