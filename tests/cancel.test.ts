@@ -82,3 +82,26 @@ describe("cancelSignup", () => {
     expect(names(db, id)).toEqual({ confirmed: ["B"], waitlist: ["C#1"] });
   });
 });
+
+describe("cancel + promotion atomicity", () => {
+  test("if promotion fails, the cancellation is rolled back and nothing changes", () => {
+    const db = tempDb();
+    const id = event(db, 1);
+    const [a] = ["A", "B", "C"].map((n) => join(db, id, n));
+    const rows = () => db.prepare("SELECT id, status, cancelled_at FROM signups ORDER BY id").all();
+    const before = rows();
+    // Test-only fault injection: the promotion UPDATE (waitlisted → confirmed) aborts mid-transaction,
+    // after the cancel UPDATE has already run inside it.
+    db.exec(`CREATE TRIGGER fail_promotion BEFORE UPDATE OF status ON signups
+             WHEN OLD.status = 'waitlisted' AND NEW.status = 'confirmed'
+             BEGIN SELECT RAISE(ABORT, 'injected promotion failure'); END`);
+
+    expect(() => cancelSignup(db, id, a)).toThrow("injected promotion failure");
+    expect(rows()).toEqual(before);
+    expect(names(db, id)).toEqual({ confirmed: ["A"], waitlist: ["B#1", "C#2"] });
+
+    // Once the fault is gone the same code still works, so it was not consumed by the failed attempt.
+    db.exec("DROP TRIGGER fail_promotion");
+    expect(cancelSignup(db, id, a).promoted).toBe(true);
+  });
+});
