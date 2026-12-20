@@ -89,7 +89,7 @@ Browser
 - **The database is the final guard against duplicates.** A partial unique index on `(event_id, email)` covers active signups, so even a missed check in code can't create two active signups.
 - **Random cancellation codes instead of "cancel by email".** Cancelling by email would let anyone cancel anyone. Codes need no account or email sending. The trade-off is that a lost code can't be recovered.
 - **Next.js 16 Cache Components.** `better-sqlite3` queries finish synchronously, so by default Next would include them in the page it pre-renders at build time. Pages and GET handlers call `await connection()` before reading so data is always fresh, and the pages render inside `<Suspense>` with loading skeletons.
-- **Few dependencies:** Next, React, Tailwind, better-sqlite3 and Zod. Vitest is used for tests, and `jiti` (already installed through Tailwind) lets the concurrency test's worker processes load the TypeScript services. There is no ORM, state library or component library.
+- **Few dependencies:** Next, React, Tailwind, better-sqlite3 and Zod. Vitest is used for tests, and `jiti` lets the concurrency test's worker processes load the TypeScript services. There is no ORM, state library or component library.
 - **Live updates by polling, not WebSockets or SSE.** See "Extra feature" below.
 
 ## Testing
@@ -99,7 +99,7 @@ Browser
 | File | What it proves |
 |---|---|
 | `tests/signups.test.ts` (5) | At capacity 2 the third signup is waitlisted at #1. Duplicate email with different case or spacing is rejected. Signing up for a missing event saves nothing. The public event data has no emails, codes or hashes. Only the code's hash is stored. |
-| `tests/cancel.test.ts` (6) | Cancelling a confirmed person promotes the first waitlisted. Cancelling a waitlisted person promotes nobody and moves positions up. Cancelling with an empty waitlist frees a seat. A wrong code, or another event's code, changes nothing. Cancelling twice doesn't promote twice. Rejoining puts you at the back. **Rollback:** a test-only trigger makes the promotion fail after the cancel has run, and every row stays unchanged. |
+| `tests/cancel.test.ts` (7) | Cancelling a confirmed person promotes the first waitlisted. Cancelling a waitlisted person promotes nobody and moves positions up. Cancelling with an empty waitlist frees a seat. A wrong code, or another event's code, changes nothing. Cancelling twice doesn't promote twice. Rejoining puts you at the back. **Rollback:** a test-only trigger makes the promotion fail after the cancel has run, and every row stays unchanged. |
 | `tests/concurrency.test.ts` (1) | **8 separate Node processes**, each with its own connection to one SQLite file, wait at a ready/go barrier, then send 40 signups at once for the last seat. Exactly one is confirmed, the other 39 get waitlist positions 1–39 with no gaps or duplicates, and there are no `SQLITE_BUSY` errors. |
 | `tests/api.test.ts` (8) | The real route handlers: 400 for bad input, broken JSON and malformed ids (`abc`, `1.5`, `0`), 409 for duplicates, 404 for a wrong code, no email in the GET event-detail response, and a `+07:00` start time stored as UTC and listed in true time order. |
 | `tests/db.test.ts` (3) | Creating the schema twice is safe, the database rejects capacity 0, and demo data is seeded only once. |
@@ -161,20 +161,27 @@ Browser
 - **The promotion notice only appears in the browser that holds the signup's code.** Someone who signed up on another device just sees the list update.
 - **The original "you joined the waitlist at position #N" message stays visible after promotion.** It holds the one-time cancellation code, so it isn't hidden. The new notice appears above the lists.
 
-## Not done / next steps
+## Remaining limitations
 
-- **Organiser accounts**, so only the creator can edit or delete events and see attendee emails.
-- **Email delivery** for confirmations, the cancellation code, and "you've been promoted" notices.
-- **Rate limiting and bot protection** on signup and cancel. Right now anyone can fill an event with fake emails.
-- **Hide whether an email is already signed up.** The 409 duplicate response lets anyone check whether a given email is signed up for an event. Fixing this needs email-based confirmation instead of an instant result.
-- **Email verification**, so one person can't hold several seats using several addresses.
-- **Closing signups at the event's start time**, and an archive of past events.
-- **Push updates** (Server-Sent Events) instead of polling, if 10-second staleness or the request volume starts to matter.
-- **Postgres for multi-instance deployment**, plus end-to-end tests with Playwright.
+- **Event management.** Anyone can create an event. There are no organiser accounts or controls to edit, delete or archive events. Signups stay open after the start time.
+- **Abuse prevention.** The app checks email format and uniqueness per event, but never verifies ownership. Without rate limits or bot protection, someone can fill an event with invented addresses or register using another person's email.
+- **Privacy.** Attendee names and waitlist positions are public. The duplicate-signup response (HTTP 409) also reveals whether a specific address has an active signup.
+- **Cancellation.** Anyone with the code or access to the browser profile that saved it can cancel. If you lose the code and clear browser storage, there's no recovery option.
+- **Notifications.** The app sends no email. The event page polls every 10 seconds while visible, and only a browser with the saved code can show a personal promotion notice.
+- **Deployment and testing.** The app expects a single server with persistent SQLite storage. The concurrency test exercises the service directly. Browser flows and live updates have only been checked manually.
+
+## What I'd do next
+
+1. **Organiser accounts**, so only an event's creator can edit, delete or close it and see attendee emails.
+2. **Email verification and delivery.** Confirm ownership of the address, send the cancellation code by email, and notify people when they're promoted. This also closes the 409 email-enumeration gap.
+3. **Rate limiting and bot protection** on signup and cancel.
+4. **Close signups at the event's start time**, and archive past events.
+5. **PostgreSQL** (`SELECT … FOR UPDATE` in the same transaction) for running more than one server, plus **Server-Sent Events** instead of polling.
+6. **Playwright end-to-end tests** for the browser flows and live updates that are only checked by hand today.
 
 ## AI usage
 
-I used Claude Code throughout, together with the Superpowers workflow: brainstorming the design, writing the plan, implementing with tests written first, and checking in the browser. The working log is in [`docs/AI_USAGE.md`](docs/AI_USAGE.md). The design and plan the AI worked from are in [`docs/superpowers/specs/`](docs/superpowers/specs/2026-12-20-seats-design.md) and [`docs/superpowers/plans/`](docs/superpowers/plans/2026-12-20-seats.md), next to my original [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md).
+I used Codex for final verification and README edits. I used Claude Code during development, together with the Superpowers workflow: brainstorming the design, writing the plan, implementing with tests written first, and checking in the browser. The working log is in [`docs/AI_USAGE.md`](docs/AI_USAGE.md). The design and plan the AI worked from are in [`docs/superpowers/specs/`](docs/superpowers/specs/2026-12-20-seats-design.md) and [`docs/superpowers/plans/`](docs/superpowers/plans/2026-12-20-seats.md), next to my original [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md).
 
 ### Moments where I rejected, corrected or significantly changed the AI's output
 
@@ -218,13 +225,7 @@ These are listed separately because the AI found them, not me:
 
 ## Time spent
 
-About **1 hour 55 minutes** on Part 2, within the 3-hour limit:
-
-| Phase | Time |
-|---|---|
-| Planning and brainstorming | 28 min |
-| Implementation | 46 min |
-| Review, testing and documentation | 41 min |
+Part 2 took approximately **2 hours and 45 minutes** in total. That includes planning, implementation, AI-assisted development, independent review, manual testing, the additional integration tests, the optional feature, and final documentation.
 
 ## Part 1: Written answers
 
