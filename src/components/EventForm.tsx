@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { postJson } from "@/lib/api-client";
@@ -47,12 +48,12 @@ export function EventForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="space-y-5">
+    <form onSubmit={onSubmit} noValidate className="space-y-6">
       {formError && <Alert tone="error" title="Couldn't create the event">{formError}</Alert>}
       <Field id="title" label="Event title" error={errors.title}>
         <input id="title" name="title" maxLength={120} required placeholder="e.g. Product design meetup" className={inputClass} disabled={pending} {...describedBy("title", errors.title)} />
       </Field>
-      <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_9rem]">
+      <div className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_9rem]">
         <Field id="startsAt" label="Date and time" error={errors.startsAt} hint="Your local time.">
           <input id="startsAt" name="startsAt" type="datetime-local" required className={inputClass} disabled={pending} {...describedBy("startsAt", errors.startsAt, true)} />
         </Field>
@@ -60,7 +61,10 @@ export function EventForm() {
           <input id="capacity" name="capacity" type="number" inputMode="numeric" min={1} max={10000} step={1} required placeholder="50" className={inputClass} disabled={pending} {...describedBy("capacity", errors.capacity, true)} />
         </Field>
       </div>
-      <div className="flex items-center justify-end gap-3 border-t border-slate-100 pt-5">
+      <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-6 sm:flex-row sm:justify-end">
+        <Link href="/" className={btn.secondary} aria-disabled={pending || undefined}>
+          Cancel
+        </Link>
         <button type="submit" className={btn.primary} disabled={pending}>
           {pending ? "Creating…" : "Create event"}
         </button>

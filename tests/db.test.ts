@@ -32,7 +32,7 @@ describe("seedIfEmpty", () => {
     seedIfEmpty(db);
     seedIfEmpty(db);
     const events = listEvents(db);
-    expect(events.map((e) => e.title)).toEqual(["Demo: open event", "Demo: full event"]);
+    expect(events.map((e) => e.title)).toEqual(["Hands-on Pottery Workshop", "Founders Breakfast: Fundraising Q&A"]);
     const full = getEventSnapshot(db, events[1].id)!;
     expect(full.confirmed).toHaveLength(2);
     expect(full.waitlist).toHaveLength(1);

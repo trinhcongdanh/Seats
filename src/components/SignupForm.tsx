@@ -47,8 +47,9 @@ export function SignupForm({ eventId, isFull }: { eventId: number; isFull: boole
   }
 
   return (
-    <section className={`${card} p-6`} aria-labelledby="signup-heading">
-      <h2 id="signup-heading" className="text-base font-semibold">
+    <section className={`${card} relative overflow-hidden p-6 ring-1 ring-indigo-100`} aria-labelledby="signup-heading">
+      <div aria-hidden className={`absolute inset-x-0 top-0 h-1 ${isFull ? "bg-amber-400" : "bg-indigo-600"}`} />
+      <h2 id="signup-heading" className="text-lg font-semibold tracking-tight text-slate-900">
         {isFull ? "Join the waitlist" : "Reserve a seat"}
       </h2>
       <p className="mt-1 text-sm text-slate-600">

@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { AttendeeLists } from "@/components/AttendeeLists";
 import { CancelByCodeForm } from "@/components/CancelByCodeForm";
 import { AvailabilityBadge, CapacityBar } from "@/components/Capacity";
-import { LocalDateTime } from "@/components/LocalDateTime";
+import { DateBlock, LocalDateTime } from "@/components/LocalDateTime";
 import { SignupForm } from "@/components/SignupForm";
 import { card } from "@/components/ui";
 import { getDb } from "@/lib/db";
@@ -15,7 +15,7 @@ import { parseId } from "@/lib/validation";
 export default function EventPage({ params }: { params: Promise<{ eventId: string }> }) {
   return (
     <>
-      <Link href="/" className="text-sm font-medium text-slate-600 hover:text-indigo-700">
+      <Link href="/" className="inline-flex items-center gap-1.5 rounded-md text-sm font-medium text-slate-500 hover:text-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">
         <span aria-hidden>←</span> All events
       </Link>
       <Suspense fallback={<DetailSkeleton />}>
@@ -45,25 +45,30 @@ async function EventDetail({ params }: { params: Promise<{ eventId: string }> })
   ];
 
   return (
-    <div className="mt-4 space-y-6">
-      <section className={`${card} p-6`} aria-labelledby="event-title">
-        <div className="flex flex-wrap items-center gap-2">
-          <AvailabilityBadge seatsLeft={event.seatsLeft} capacity={event.capacity} />
+    <div className="mt-5 space-y-6">
+      <section className={`${card} p-5 sm:p-7`} aria-labelledby="event-title">
+        <div className="flex items-start gap-4 sm:gap-5">
+          <DateBlock iso={event.startsAt} size="lg" />
+          <div className="min-w-0 flex-1">
+            <AvailabilityBadge seatsLeft={event.seatsLeft} capacity={event.capacity} />
+            <h1 id="event-title" className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
+              {event.title}
+            </h1>
+            <p className="mt-1.5 text-sm text-slate-600">
+              <LocalDateTime iso={event.startsAt} format="date" />
+              <span aria-hidden className="mx-1.5 text-slate-300">•</span>
+              <LocalDateTime iso={event.startsAt} format="time" />
+            </p>
+          </div>
         </div>
-        <h1 id="event-title" className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">
-          {event.title}
-        </h1>
-        <p className="mt-2 text-sm text-slate-600">
-          <LocalDateTime iso={event.startsAt} format="full" />
-        </p>
-        <div className="mt-6">
+        <div className="mt-7">
           <CapacityBar seatsLeft={event.seatsLeft} capacity={event.capacity} />
         </div>
-        <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <dl className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-slate-200/80 bg-slate-200/80 sm:grid-cols-4">
           {stats.map((s) => (
-            <div key={s.label} className="rounded-xl bg-slate-50 px-4 py-3">
-              <dt className="text-xs font-medium text-slate-500">{s.label}</dt>
-              <dd className="mt-1 text-xl font-semibold tabular-nums text-slate-900">{s.value}</dd>
+            <div key={s.label} className="bg-slate-50/60 px-4 py-3.5">
+              <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">{s.label}</dt>
+              <dd className="mt-1 text-2xl font-semibold tabular-nums tracking-tight text-slate-900">{s.value}</dd>
             </div>
           ))}
         </dl>

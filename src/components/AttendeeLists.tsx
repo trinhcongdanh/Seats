@@ -57,19 +57,20 @@ export function AttendeeLists({
   const row = (p: Person) => {
     const mine = Boolean(codes[p.id]);
     return (
-      <li key={p.id} className="flex items-center gap-3 px-5 py-3">
+      <li key={p.id} className="flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-slate-50/70">
         {p.position !== undefined ? (
-          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-amber-50 text-xs font-semibold tabular-nums text-amber-800 ring-1 ring-amber-600/20">
+          <span className="grid h-8 min-w-8 shrink-0 place-items-center rounded-lg bg-amber-50 px-1.5 text-xs font-semibold tabular-nums text-amber-800 ring-1 ring-inset ring-amber-600/20">
             #{p.position}
           </span>
         ) : (
-          <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-indigo-50 text-xs font-semibold text-indigo-700">
-            {p.name.trim().charAt(0).toUpperCase()}
+          <span aria-hidden className={`grid size-8 shrink-0 place-items-center rounded-full text-xs font-semibold ${avatarTone(p.name)}`}>
+            {initials(p.name)}
           </span>
         )}
         <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900">
           {p.position !== undefined && <span className="sr-only">Position {p.position}: </span>}
           {p.name}
+          {p.position === 1 && <span className="ml-2 text-xs font-normal text-amber-700">Next up</span>}
         </span>
         {mine && <Badge tone="indigo">You</Badge>}
         {mine &&
@@ -120,11 +121,11 @@ function ListCard({
   return (
     <section className={card} aria-label={`${title} (${count})`}>
       <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-        <h2 className="text-base font-semibold">{title}</h2>
+        <h2 className="text-[15px] font-semibold tracking-tight text-slate-900">{title}</h2>
         <Badge tone={tone}>{count}</Badge>
       </div>
       {count === 0 ? (
-        <p className="px-5 py-8 text-center text-sm text-slate-500">{empty}</p>
+        <p className="px-5 py-10 text-center text-sm text-slate-500">{empty}</p>
       ) : (
         <ol className="divide-y divide-slate-100">{children}</ol>
       )}
@@ -132,3 +133,20 @@ function ListCard({
   );
 }
 
+
+const AVATAR_TONES = [
+  "bg-indigo-50 text-indigo-700",
+  "bg-sky-50 text-sky-700",
+  "bg-emerald-50 text-emerald-700",
+  "bg-violet-50 text-violet-700",
+  "bg-slate-100 text-slate-700",
+];
+const avatarTone = (name: string) =>
+  AVATAR_TONES[[...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 0) % AVATAR_TONES.length];
+const initials = (name: string) =>
+  name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w.charAt(0).toUpperCase())
+    .join("");

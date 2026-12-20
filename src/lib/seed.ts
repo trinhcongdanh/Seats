@@ -12,8 +12,8 @@ const daysFromNow = (days: number) => {
 export function seedIfEmpty(db: Db): void {
   db.transaction(() => {
     if (db.prepare("SELECT COUNT(*) FROM events").pluck().get() !== 0) return;
-    createEvent(db, { title: "Demo: open event", startsAt: daysFromNow(7), capacity: 2 });
-    const full = createEvent(db, { title: "Demo: full event", startsAt: daysFromNow(14), capacity: 2 });
+    createEvent(db, { title: "Hands-on Pottery Workshop", startsAt: daysFromNow(7), capacity: 2 });
+    const full = createEvent(db, { title: "Founders Breakfast: Fundraising Q&A", startsAt: daysFromNow(14), capacity: 2 });
     // Fictional attendees; their codes are discarded, so they can't be cancelled from the UI.
     for (const name of ["Ada Lovelace", "Grace Hopper", "Alan Turing"]) {
       signUp(db, full.id, { name, email: `${name.split(" ")[0].toLowerCase()}@example.com` });
