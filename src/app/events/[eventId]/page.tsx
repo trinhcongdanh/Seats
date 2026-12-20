@@ -6,6 +6,7 @@ import { AttendeeLists } from "@/components/AttendeeLists";
 import { CancelByCodeForm } from "@/components/CancelByCodeForm";
 import { AvailabilityBadge, CapacityBar } from "@/components/Capacity";
 import { DateBlock, LocalDateTime } from "@/components/LocalDateTime";
+import { LiveRefresh } from "@/components/LiveRefresh";
 import { SignupForm } from "@/components/SignupForm";
 import { card } from "@/components/ui";
 import { getDb } from "@/lib/db";
@@ -46,6 +47,7 @@ async function EventDetail({ params }: { params: Promise<{ eventId: string }> })
 
   return (
     <div className="mt-5 space-y-6">
+      <LiveRefresh />
       <section className={`${card} p-5 sm:p-7`} aria-labelledby="event-title">
         <div className="flex items-start gap-4 sm:gap-5">
           <DateBlock iso={event.startsAt} size="lg" />

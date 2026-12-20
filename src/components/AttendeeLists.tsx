@@ -30,6 +30,15 @@ export function AttendeeLists({
     if (feedback) feedbackRef.current?.focus();
   }, [feedback]);
 
+  // Notice when one of this browser's waitlisted signups shows up as confirmed (after a refresh or poll).
+  const myWaiting = waitlist.filter((p) => codes[p.id]).map((p) => p.id).join(",");
+  const [watch, setWatch] = useState({ myWaiting, promoted: [] as string[] });
+  if (watch.myWaiting !== myWaiting) {
+    const before = watch.myWaiting ? watch.myWaiting.split(",").map(Number) : [];
+    const promoted = confirmed.filter((p) => before.includes(p.id) && codes[p.id]).map((p) => p.name);
+    setWatch({ myWaiting, promoted: promoted.length ? promoted : watch.promoted });
+  }
+
   const activeIds = [...confirmed, ...waitlist].map((p) => p.id).join(",");
   useEffect(() => {
     pruneCodes(eventId, activeIds ? activeIds.split(",").map(Number) : []);
@@ -100,6 +109,11 @@ export function AttendeeLists({
 
   return (
     <div className="space-y-6">
+      {watch.promoted.length > 0 && (
+        <Alert tone="success" title="You're off the waitlist!">
+          {watch.promoted.join(", ")} {watch.promoted.length === 1 ? "now has" : "now have"} a confirmed seat.
+        </Alert>
+      )}
       {feedback && (
         <div ref={feedbackRef} tabIndex={-1} className="rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
           <Alert tone={feedback.tone}>{feedback.text}</Alert>
