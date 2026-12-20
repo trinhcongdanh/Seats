@@ -48,6 +48,7 @@ export function AttendeeLists({
     const code = codes[person.id];
     if (!code) return;
     setBusyId(person.id);
+    setWatch((w) => ({ ...w, promoted: [] })); // an older promotion notice would contradict this action
     const res = await postJson<CancelResult>(`/api/events/${eventId}/cancel`, { cancellationCode: code });
     setBusyId(null);
     setConfirmingId(null);
