@@ -78,11 +78,11 @@ async function EventDetail({ params }: { params: Promise<{ eventId: string }> })
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         {/* Signup comes first in the DOM so keyboard order matches the mobile layout. */}
-        <aside className="space-y-6 lg:col-start-2 lg:row-start-1">
+        <aside className="min-w-0 space-y-6 lg:col-start-2 lg:row-start-1">
           <SignupForm eventId={event.id} isFull={event.seatsLeft <= 0} />
           <CancelByCodeForm eventId={event.id} />
         </aside>
-        <div className="lg:col-start-1 lg:row-start-1">
+        <div className="min-w-0 lg:col-start-1 lg:row-start-1">
           <AttendeeLists eventId={event.id} confirmed={event.confirmed} waitlist={event.waitlist} />
         </div>
       </div>
