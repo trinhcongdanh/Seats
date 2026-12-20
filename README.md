@@ -170,14 +170,19 @@ Browser
 - **Notifications.** The app sends no email. The event page polls every 10 seconds while visible, and only a browser with the saved code can show a personal promotion notice.
 - **Deployment and testing.** The app expects a single server with persistent SQLite storage. The concurrency test exercises the service directly. Browser flows and live updates have only been checked manually.
 
-## What I'd do next
+## What I'd do next with more time
 
-1. **Organiser accounts**, so only an event's creator can edit, delete or close it and see attendee emails.
-2. **Email verification and delivery.** Confirm ownership of the address, send the cancellation code by email, and notify people when they're promoted. This also closes the 409 email-enumeration gap.
-3. **Rate limiting and bot protection** on signup and cancel.
-4. **Close signups at the event's start time**, and archive past events.
-5. **PostgreSQL** (`SELECT … FOR UPDATE` in the same transaction) for running more than one server, plus **Server-Sent Events** instead of polling.
-6. **Playwright end-to-end tests** for the browser flows and live updates that are only checked by hand today.
+**P1: Reliability and correctness.** These protect the flows the app exists for.
+- **End-to-end tests for signup, cancellation and promotion.** These flows are only checked by hand in the browser today. Automated tests would catch UI regressions that the service and API tests can't see.
+- **More resilient polling.** If the server can't be reached, a failed poll currently makes Next.js fall back to a full page load. A poll should fail quietly instead, retry with backoff, and recover once the server is back.
+
+**P2: Production readiness.** These are needed before real users, not before a demo.
+- **Authentication, authorization and rate limiting.** Today anyone can create events, and nothing limits how many signups one client can make. Organisers should own their events, and signup and cancel need protection against abuse.
+- **Structured logging and basic observability.** Track API errors, latency and failed transactions, so problems show up in metrics rather than in user reports.
+
+**P3: Scalability, only when it's needed.**
+- **Keep SQLite while it does the job.** A single server with `BEGIN IMMEDIATE` handles this workload correctly, and the concurrency test checks that.
+- **Move to PostgreSQL only when real traffic, write contention or a multi-instance deployment calls for it.** Migrating earlier would add operational cost without solving a current problem.
 
 ## AI usage
 
