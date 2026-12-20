@@ -4,7 +4,7 @@ import { signUp } from "./signups.service";
 
 const daysFromNow = (days: number) => {
   const d = new Date(Date.now() + days * 86_400_000);
-  d.setUTCHours(17, 0, 0, 0);
+  d.setHours(18, 0, 0, 0); // 6 PM in the server's local time
   return d.toISOString();
 };
 

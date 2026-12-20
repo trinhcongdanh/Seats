@@ -28,3 +28,13 @@ export function parseId(raw: string): number {
   if (!/^[1-9]\d{0,15}$/.test(raw)) throw new AppError("invalid", "invalid_id", "Invalid event id.");
   return Number(raw);
 }
+
+/** First error message per top-level field, for inline form errors. */
+export function fieldErrors(error: z.ZodError): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const issue of error.issues) {
+    const key = String(issue.path[0] ?? "form");
+    out[key] ??= issue.message;
+  }
+  return out;
+}
