@@ -6,6 +6,12 @@ A small event signup app with limited capacity and a fair, first-come-first-serv
 - **Event page**: details, seats left, confirmed attendees, and the ordered waitlist.
 - **Sign up** with name and email. If there's room you're confirmed; otherwise you join the waitlist and see your position.
 - **Cancel** your spot. If you held a seat, the first person on the waitlist is promoted automatically, in the same database transaction.
+- **Live updates**: the event page refreshes itself every 10 seconds, and tells you when your waitlisted signup is promoted.
+
+![Events list](docs/screenshots/events.png)
+![Event page with a full event and its waitlist](docs/screenshots/event-detail.png)
+
+*Screenshots use the built-in demo data. No emails or cancellation codes are shown.*
 
 Built for the MOVIQ CONNECT Fullstack Engineer assessment (Part 2).
 
@@ -73,7 +79,7 @@ Browser
 - **Cancelling from the waitlist** just removes that person and moves everyone behind them up. Only cancelling a confirmed seat triggers a promotion. Cancelling twice changes nothing.
 - **Times:** the creator enters local time, which is stored as UTC and shown in each viewer's timezone with its abbreviation.
 - **Past events** are allowed and stay listed. Signing up isn't blocked after the start time, to keep the rules small.
-- **Not live.** Other visitors' changes appear after a reload or after your own action.
+- **Near-live, not instant.** Other visitors' changes appear within about 10 seconds while the page is open and visible, or straight away after a reload or your own action.
 - **The seeded "full" event's attendees can't be cancelled from the UI**, because their codes were never shown to anyone. Use the empty demo event, or create one, to try the full flow.
 
 ## Key decisions and trade-offs
@@ -83,16 +89,18 @@ Browser
 - **The database is the final guard against duplicates.** A partial unique index on `(event_id, email)` covers active signups, so even a missed check in code can't create two active signups.
 - **Random cancellation codes instead of "cancel by email".** Cancelling by email would let anyone cancel anyone. Codes need no account or email sending. The trade-off is that a lost code can't be recovered.
 - **Next.js 16 Cache Components.** `better-sqlite3` queries finish synchronously, so by default Next would include them in the page it pre-renders at build time. Pages and GET handlers call `await connection()` before reading so data is always fresh, and the pages render inside `<Suspense>` with loading skeletons.
-- **Few dependencies:** Next, React, Tailwind, better-sqlite3 and Zod. Vitest is used for tests. There is no ORM, state library or component library.
+- **Few dependencies:** Next, React, Tailwind, better-sqlite3 and Zod. Vitest is used for tests, and `jiti` (already installed through Tailwind) lets the concurrency test's worker processes load the TypeScript services. There is no ORM, state library or component library.
+- **Live updates by polling, not WebSockets or SSE.** See "Extra feature" below.
 
 ## Testing
 
-`npm test` runs 28 tests in 6 files. The service, route-handler and database tests run against real temporary SQLite files with no database mocks. The validation and saved-code tests are pure unit tests with no database.
+`npm test` runs 30 tests in 7 files. The service, route-handler, database and concurrency tests run against real temporary SQLite files with no database mocks. The validation and saved-code tests are pure unit tests with no database.
 
 | File | What it proves |
 |---|---|
 | `tests/signups.test.ts` (5) | At capacity 2 the third signup is waitlisted at #1. Duplicate email with different case or spacing is rejected. Signing up for a missing event saves nothing. The public event data has no emails, codes or hashes. Only the code's hash is stored. |
-| `tests/cancel.test.ts` (6) | Cancelling a confirmed person promotes the first waitlisted. Cancelling a waitlisted person promotes nobody and moves positions up. Cancelling with an empty waitlist frees a seat. A wrong code, or another event's code, changes nothing. Cancelling twice doesn't promote twice. Rejoining puts you at the back. |
+| `tests/cancel.test.ts` (6) | Cancelling a confirmed person promotes the first waitlisted. Cancelling a waitlisted person promotes nobody and moves positions up. Cancelling with an empty waitlist frees a seat. A wrong code, or another event's code, changes nothing. Cancelling twice doesn't promote twice. Rejoining puts you at the back. **Rollback:** a test-only trigger makes the promotion fail after the cancel has run, and every row stays unchanged. |
+| `tests/concurrency.test.ts` (1) | **8 separate Node processes**, each with its own connection to one SQLite file, wait at a ready/go barrier, then send 40 signups at once for the last seat. Exactly one is confirmed, the other 39 get waitlist positions 1–39 with no gaps or duplicates, and there are no `SQLITE_BUSY` errors. |
 | `tests/api.test.ts` (8) | The real route handlers: 400 for bad input, broken JSON and malformed ids (`abc`, `1.5`, `0`), 409 for duplicates, 404 for a wrong code, no email in the GET event-detail response, and a `+07:00` start time stored as UTC and listed in true time order. |
 | `tests/db.test.ts` (3) | Creating the schema twice is safe, the database rejects capacity 0, and demo data is seeded only once. |
 | `tests/validation.test.ts` (3) | Validation errors map to the right form fields. Start times with an offset are normalized to UTC. Event ids must be positive safe integers, so `9007199254740992`, `01`, `1e3` and similar are rejected. |
@@ -100,8 +108,13 @@ Browser
 
 **Why these tests:** the real risk in this app is corrupted seat or queue state and leaked private data, not how buttons look. So the tests target allocation, FIFO promotion, cancel ownership, idempotency and duplicate prevention, all with the real SQL and transactions. The route-handler tests pin the HTTP contract.
 
+**Both transaction tests were checked against broken code.** The AI assistant temporarily changed the service, then restored it.
+- **Rollback test:** with the cancel transaction removed, it fails, because the person is cancelled and nobody is promoted.
+- **Concurrency test:** with a plain deferred transaction instead of `BEGIN IMMEDIATE`, 18–28 of the 40 signups fail with `SQLITE_BUSY`. With no transaction at all, the event overbooks, confirming 5–8 people for one seat.
+
 **Gaps, stated honestly:**
-- **No concurrency test.** better-sqlite3 is synchronous inside one Node process, so overlapping HTTP requests are already handled one at a time, and a race test couldn't fail. Correctness across processes relies on `BEGIN IMMEDIATE` plus the unique index.
+- **Concurrency is tested across processes, not through HTTP.** better-sqlite3 is synchronous, so requests inside one Node process run one at a time anyway; a `Promise.all` race there could never fail. The test races separate processes on the service layer instead.
+- **Live updates have no automated test.** They were checked by hand in two independent browser sessions, as described below.
 - **The API tests stub only `connection()` from `next/server`**, which throws outside a real Next request. Everything else in each handler runs for real.
 - **No automated UI tests.** The UI was checked by hand in a browser. See below for who checked what.
 
@@ -126,12 +139,29 @@ Browser
 - Checked keyboard Tab order and focus handling.
 - Checked the layout of all three pages at 1280px and 375px.
 - Simulated a browser that refuses to save to localStorage.
+- **Live updates**, with two independent sessions (`localhost` and `127.0.0.1`, so each had its own localStorage):
+  - Session A signed up Ava for a 1-seat event, and session B signed up Ben, who was waitlisted at #1.
+  - With a half-typed name in B's form and focus in that field, A cancelled Ava.
+  - About 8 seconds later, without a reload, B showed Ben confirmed with the "You're off the waitlist!" notice and updated counts.
+  - The typed text, the focus and B's one-time code were all kept.
+  - With the page marked hidden there were no refreshes in 22 seconds. It refreshed at once when shown again.
+  - After navigating away, it made no more event-page requests.
 
 **Commands run by the AI assistant:** `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`. It also ran `npm ci` and `npm run typecheck` in a fresh clone.
 
-## Not done / next steps
+## Extra feature: live waitlist updates
 
-I did not add the optional extra feature from the brief.
+**Why this one:** the brief's core promise is that the first person on the waitlist is "promoted automatically". Without live updates, a waitlisted person only finds out if they happen to reload. That is the gap users would notice first, and it adds no new data or API.
+
+**How it works:** `LiveRefresh` calls `router.refresh()` every 10 seconds while the tab is visible. It refreshes straight away when the tab becomes visible again, and it clears its timer when you leave the page. `router.refresh()` re-renders the server data but keeps client state, so typed form input, a just-shown cancellation code and keyboard focus survive each refresh. When one of your own waitlisted signups (one whose code this browser saved) shows up as confirmed, a "You're off the waitlist!" notice appears.
+
+**Trade-offs and limits:**
+- **Polling, not push.** There is no server process to keep open, no new dependency, and it works on any host, but changes can be up to 10 seconds late.
+- **Each poll costs about 3 small requests.** That's the page refresh plus Next.js re-prefetching the two links on the page. That's fine for a demo; at scale, Server-Sent Events would be better.
+- **The promotion notice only appears in the browser that holds the signup's code.** Someone who signed up on another device just sees the list update.
+- **The original "you joined the waitlist at position #N" message stays visible after promotion.** It holds the one-time cancellation code, so it isn't hidden. The new notice appears above the lists.
+
+## Not done / next steps
 
 - **Organiser accounts**, so only the creator can edit or delete events and see attendee emails.
 - **Email delivery** for confirmations, the cancellation code, and "you've been promoted" notices.
@@ -139,7 +169,7 @@ I did not add the optional extra feature from the brief.
 - **Hide whether an email is already signed up.** The 409 duplicate response lets anyone check whether a given email is signed up for an event. Fixing this needs email-based confirmation instead of an instant result.
 - **Email verification**, so one person can't hold several seats using several addresses.
 - **Closing signups at the event's start time**, and an archive of past events.
-- **Live updates** (Server-Sent Events or polling), so a waitlisted person sees their promotion without reloading.
+- **Push updates** (Server-Sent Events) instead of polling, if 10-second staleness or the request volume starts to matter.
 - **Postgres for multi-instance deployment**, plus end-to-end tests with Playwright.
 
 ## AI usage

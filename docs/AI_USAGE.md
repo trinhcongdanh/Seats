@@ -20,6 +20,7 @@ These are not the total time spent. Planning and the author's own work are not i
 | 00:44 | Fixes from the first independent review (`b9f3b4c`) |
 | 00:49 | Minor review fixes (`424020d`) |
 | 00:59 | Second review's fixes (`441ef43`) |
+| 01:42–01:49 | Final improvement pass, which I scoped: rollback test (`42f1df4`), multi-process concurrency test (`ed1a952`), live updates (`28bef81`), then docs |
 
 ## Entries
 
@@ -52,7 +53,15 @@ These are not the total time spent. Planning and the author's own work are not i
 - **README accuracy:** the README claimed cancellation codes never appear in any response, but the signup response returns the code once to the person who signed up. It also overstated which tests use SQLite and which screen sizes the full flow was checked at. **Fix:** corrected the README.
 - **Storage message:** the cancel-code box said "Saved in this browser" even when localStorage refused the save. **Fix:** a different message asks the user to copy the code now.
 
-### 7. Problems the AI caught in its own output
+### 7. Final improvement pass (scoped by me)
+- **What I asked for:** a rollback test, a concurrency test with real separate processes (explicitly not `Promise.all` inside one process), live waitlist updates by polling with no new dependencies, and docs.
+- **How the AI showed the tests mean something:** it temporarily broke the service and watched each test fail. Without the cancel transaction, the rollback test fails. With a deferred transaction, the concurrency test fails with `SQLITE_BUSY`. With no transaction, it fails by overbooking.
+- **What the AI found and documented rather than changed:**
+  - Each poll also re-prefetches the page's two links, so it costs about 3 requests.
+  - The browser pane can't hide a tab, so the pause was checked by simulating a `visibilitychange` event.
+  - Headless Chrome won't lay out a 390px page, so the mobile screenshot was dropped.
+
+### 8. Problems the AI caught in its own output
 - The waitlist confirmation showed a position that could go out of date. It now reads "joined at position #N".
 - Hiding an out-of-date confirmation would also have hidden the one-time code when localStorage is disabled. It is now hidden only when the code was actually saved.
 - The mobile layout used CSS `order`, so Tab order didn't match the screen. The DOM order was fixed.
