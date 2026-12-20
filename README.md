@@ -202,4 +202,4 @@ My answers to the four Part 1 questions are in [`WRITTEN_ANSWERS.md`](WRITTEN_AN
 
 Links:
 - GitHub: https://github.com/trinhcongdanh
-- LinkedIn: https://linkedin.com/in/trinhcongdanh
+- LinkedIn: https://www.linkedin.com/in/trinhcongdanh/
