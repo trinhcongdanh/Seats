@@ -10,17 +10,17 @@ These are not the total time spent. Planning and the author's own work are not i
 
 | Clock time | Milestone (commit) |
 |---|---|
-| 23:58 | Plan committed; implementation started on branch `build/seats` (`d6f2502`) |
-| 00:01 | Scaffold and tooling (`5a7ef4e`) |
-| 00:04 | Database, signup, cancel with promotion, 14 tests (`083854e`) |
-| 00:08 | REST API with route-handler tests (`d91c00f`) |
-| 00:21 | Pages and the signup/cancel UI (`bfb8e15`) |
-| 00:33 | UI refinement pass (`d5aa196`) |
-| 00:39 | README (`74c5c7e`) |
-| 00:44 | Fixes from the first independent review (`b9f3b4c`) |
-| 00:49 | Minor review fixes (`424020d`) |
-| 00:59 | Second review's fixes (`441ef43`) |
-| 01:42–01:49 | Final improvement pass, which I scoped: rollback test (`42f1df4`), multi-process concurrency test (`ed1a952`), live updates (`28bef81`), then docs |
+| 23:58 | Plan committed; implementation started on branch `build/seats` (`45bd118`) |
+| 00:01 | Scaffold and tooling (`4e73f24`) |
+| 00:04 | Database, signup, cancel with promotion, 14 tests (`d6dbb0b`) |
+| 00:08 | REST API with route-handler tests (`331794d`) |
+| 00:21 | Pages and the signup/cancel UI (`faf674b`) |
+| 00:33 | UI refinement pass (`e859c5c`) |
+| 00:39 | README (`8b640be`) |
+| 00:44 | Fixes from the first independent review (`9ce4559`) |
+| 00:49 | Minor review fixes (`4a171a5`) |
+| 00:59 | Second review's fixes (`a1958c1`) |
+| 01:42–01:49 | Final improvement pass, which I scoped: rollback test (`235eba7`), multi-process concurrency test (`e8256f9`), live updates (`9d9887b`), then docs |
 
 ## Entries
 
