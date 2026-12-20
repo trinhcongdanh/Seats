@@ -15,3 +15,15 @@ Why I rejected or changed it:
 What I implemented instead:
 How I personally verified the change:
 -->
+
+### 1. Server Actions vs REST (design, 2026-12-20)
+- AI's actual suggestion: replace the REST API phase with Next.js Server Actions to save ~25 minutes.
+- Why I rejected it: (candidate's words) wanted to demonstrate API design, HTTP semantics, validation, error handling and separation of concerns.
+- What I implemented instead: thin Route Handlers over a testable service layer, plus route-handler tests.
+- How I verified: (candidate to fill)
+
+### Things the AI caught in its own output during the build (for the candidate to verify/curate)
+- Waitlist success message showed a position that went stale after another cancellation; reworded to "joined at position #N".
+- Hiding a stale signup confirmation would have hidden the one-time cancel code if localStorage is disabled; now only hidden when the code was actually saved.
+- Mobile layout used CSS `order`, so keyboard Tab order didn't match what's on screen; fixed DOM order.
+- A first unit test for form-error mapping passed even with the code broken; rewritten.
