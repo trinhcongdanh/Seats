@@ -79,10 +79,10 @@ export function SignupForm({ eventId, isFull }: { eventId: number; isFull: boole
       <form onSubmit={onSubmit} noValidate className="mt-5 space-y-4">
         {formError && <Alert tone="error" title="Signup failed">{formError}</Alert>}
         <Field id="name" label="Full name" error={errors.name}>
-          <input id="name" name="name" autoComplete="name" maxLength={80} required className={inputClass} disabled={pending} {...describedBy("name", errors.name)} />
+          <input id="name" name="name" autoComplete="name" maxLength={80} required className={inputClass} readOnly={pending} {...describedBy("name", errors.name)} />
         </Field>
         <Field id="email" label="Email" error={errors.email}>
-          <input id="email" name="email" type="email" autoComplete="email" maxLength={254} required className={inputClass} disabled={pending} {...describedBy("email", errors.email)} />
+          <input id="email" name="email" type="email" autoComplete="email" maxLength={254} required className={inputClass} readOnly={pending} {...describedBy("email", errors.email)} />
         </Field>
         <button type="submit" className={`${btn.primary} w-full`} disabled={pending}>
           {sending ? "Signing up…" : isFull ? "Join waitlist" : "Sign up"}

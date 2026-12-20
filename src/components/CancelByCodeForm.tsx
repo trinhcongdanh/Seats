@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { postJson } from "@/lib/api-client";
+import { removeCodeValue } from "@/lib/savedCodes";
 import type { CancelResult } from "@/lib/types";
 import { Alert, btn, card, describedBy, Field, inputClass } from "./ui";
 
@@ -31,6 +32,7 @@ export function CancelByCodeForm({ eventId }: { eventId: number }) {
       setError(res.message);
       return;
     }
+    removeCodeValue(eventId, code);
     formEl.reset();
     setMessage(
       res.data.alreadyCancelled
@@ -55,7 +57,7 @@ export function CancelByCodeForm({ eventId }: { eventId: number }) {
         <form onSubmit={onSubmit} noValidate className="mt-4 space-y-3">
           {message && <Alert tone="success">{message}</Alert>}
           <Field id="code" label="Cancellation code" error={error ?? undefined}>
-            <input id="code" name="code" autoComplete="off" spellCheck={false} maxLength={100} className={`${inputClass} font-mono`} disabled={pending} {...describedBy("code", error ?? undefined)} />
+            <input id="code" name="code" autoComplete="off" spellCheck={false} maxLength={100} className={`${inputClass} font-mono`} readOnly={pending} {...describedBy("code", error ?? undefined)} />
           </Field>
           <button type="submit" className={`${btn.secondary} w-full`} disabled={pending}>
             {sending ? "Cancelling…" : "Cancel my signup"}

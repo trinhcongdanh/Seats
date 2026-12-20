@@ -117,6 +117,7 @@ Browser
 - **Organiser accounts**, so only the creator can edit or delete events and see attendee emails.
 - **Email delivery** for confirmations, the cancellation code, and "you've been promoted" notices.
 - **Rate limiting and bot protection** on signup and cancel. Right now anyone can fill an event with fake emails.
+- **Hide whether an email is already signed up.** The 409 duplicate response lets anyone check whether a given email is signed up for an event. Fixing this needs email-based confirmation instead of an instant result.
 - **Email verification**, so one person can't hold several seats using several addresses.
 - **Closing signups at the event's start time**, and an archive of past events.
 - **Live updates** (Server-Sent Events or polling), so a waitlisted person sees their promotion without reloading.

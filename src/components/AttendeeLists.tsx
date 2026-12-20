@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { postJson } from "@/lib/api-client";
 import { pruneCodes, removeCode, useSavedCodes } from "@/lib/savedCodes";
 import type { CancelResult, EventSnapshot } from "@/lib/types";
@@ -24,6 +24,11 @@ export function AttendeeLists({
   const [busyId, setBusyId] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<{ tone: "success" | "error"; text: string } | null>(null);
   const [, startRefresh] = useTransition();
+  const feedbackRef = useRef<HTMLDivElement>(null);
+  // The focused Confirm button disappears with its row, so move focus to the result message.
+  useEffect(() => {
+    if (feedback) feedbackRef.current?.focus();
+  }, [feedback]);
 
   const activeIds = [...confirmed, ...waitlist].map((p) => p.id).join(",");
   useEffect(() => {
@@ -79,7 +84,8 @@ export function AttendeeLists({
               <button type="button" className={btn.danger} disabled={busyId === p.id} onClick={() => cancel(p)} aria-label={`Confirm cancelling ${p.name}'s signup`}>
                 {busyId === p.id ? "Cancelling…" : "Confirm"}
               </button>
-              <button type="button" className={btn.small} disabled={busyId === p.id} onClick={() => setConfirmingId(null)}>
+              {/* Keep is the safe default when Cancel turns into Confirm/Keep. */}
+              <button type="button" autoFocus className={btn.small} disabled={busyId === p.id} onClick={() => setConfirmingId(null)}>
                 Keep
               </button>
             </span>
@@ -94,7 +100,11 @@ export function AttendeeLists({
 
   return (
     <div className="space-y-6">
-      {feedback && <Alert tone={feedback.tone}>{feedback.text}</Alert>}
+      {feedback && (
+        <div ref={feedbackRef} tabIndex={-1} className="rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+          <Alert tone={feedback.tone}>{feedback.text}</Alert>
+        </div>
+      )}
       <ListCard title="Confirmed attendees" count={confirmed.length} tone="green" empty="No one has signed up yet. Be the first!">
         {confirmed.map((p) => row(p))}
       </ListCard>

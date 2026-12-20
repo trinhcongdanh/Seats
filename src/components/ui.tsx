@@ -12,7 +12,7 @@ export const btn = {
 };
 
 export const inputClass =
-  "block w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-xs transition placeholder:text-slate-400 hover:border-slate-300 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/15 aria-invalid:border-rose-500 aria-invalid:focus:ring-rose-500/30 disabled:bg-slate-50 disabled:text-slate-500";
+  "block w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-xs transition placeholder:text-slate-400 hover:border-slate-300 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/15 aria-invalid:border-rose-500 aria-invalid:focus:ring-rose-500/30 disabled:bg-slate-50 disabled:text-slate-500 read-only:bg-slate-50";
 
 export const card =
   "rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgb(15_23_42/0.04),0_2px_8px_-2px_rgb(15_23_42/0.06)]";

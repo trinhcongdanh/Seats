@@ -38,10 +38,29 @@ export function removeCode(eventId: number, signupId: number) {
   write(eventId, codes);
 }
 
+/** Forget a code by its value (used after cancelling by pasted code, where the signup id is unknown). */
+export function removeCodeValue(eventId: number, code: string) {
+  const codes = getSavedCodes(eventId);
+  const kept = Object.fromEntries(Object.entries(codes).filter(([, c]) => c !== code));
+  if (Object.keys(kept).length !== Object.keys(codes).length) write(eventId, kept);
+}
+
+/**
+ * Codes to keep given the active ids in a (possibly stale, client-cached) snapshot.
+ * Only ids older than the newest active id can be proven cancelled; newer ones may
+ * simply be missing from the snapshot, and dropping them would lose the only copy.
+ */
+export function codesToKeep(codes: Record<string, string>, activeIds: number[]): Record<string, string> {
+  const newest = Math.max(0, ...activeIds);
+  return Object.fromEntries(
+    Object.entries(codes).filter(([id]) => activeIds.includes(Number(id)) || Number(id) > newest),
+  );
+}
+
 /** Drop codes for signups that are no longer active (e.g. cancelled from another device). */
 export function pruneCodes(eventId: number, activeIds: number[]) {
   const codes = getSavedCodes(eventId);
-  const kept = Object.fromEntries(Object.entries(codes).filter(([id]) => activeIds.includes(Number(id))));
+  const kept = codesToKeep(codes, activeIds);
   if (Object.keys(kept).length !== Object.keys(codes).length) write(eventId, kept);
 }
 
