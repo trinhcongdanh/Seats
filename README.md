@@ -1,4 +1,19 @@
-# Seats
+# MOVIQ — Fullstack Engineer Assessment
+
+This repository contains both parts of the assessment:
+
+- [Part 1 — Written Answers](#part-1--written-answers)
+- [Part 2 — Seats](#part-2--seats)
+
+## Part 1 — Written Answers
+
+My answers to the four Part 1 questions are in [`WRITTEN_ANSWERS.md`](WRITTEN_ANSWERS.md).
+
+Links:
+- GitHub: https://github.com/trinhcongdanh
+- LinkedIn: https://www.linkedin.com/in/trinhcongdanh/
+
+## Part 2 — Seats
 
 A small event signup app with limited capacity and a fair, first-come-first-served waitlist.
 
@@ -15,7 +30,7 @@ A small event signup app with limited capacity and a fair, first-come-first-serv
 
 Built for the MOVIQ CONNECT Fullstack Engineer assessment (Part 2).
 
-## Run locally
+### Run locally
 
 Requires **Node.js 24** (see `.nvmrc`), which is the version this project is tested on. No external services. The database is a local SQLite file.
 
@@ -40,7 +55,7 @@ npm run typecheck
 npm run build && npm start   # production build
 ```
 
-## Architecture
+### Architecture
 
 ```
 Browser
@@ -63,13 +78,13 @@ Browser
 | `POST /api/events/:id/signups` | `{name, email}` | 201 `{signupId, status, position, cancellationCode}` | 400, 404, 409 |
 | `POST /api/events/:id/cancel` | `{cancellationCode}` | 200 `{cancelled, alreadyCancelled, promoted}` | 400, 404 |
 
-### The transaction boundary
+#### The transaction boundary
 
 - **Signup** reads the event, checks for a duplicate email, counts confirmed seats and inserts the row as *confirmed* or *waitlisted*. All of that happens in one `BEGIN IMMEDIATE` transaction, which takes SQLite's write lock before reading, so two signups can never both claim the last seat.
 - **Cancel** marks the signup cancelled. If it held a seat, the same transaction promotes the waitlisted signup with the lowest id. Cancelling and promoting commit together or not at all.
 - **Seats left and positions are never stored.** They're calculated from the rows on every read.
 
-## Assumptions
+### Assumptions
 
 - **No accounts.** Anyone can create events and sign up. The brief doesn't mention authentication, and organiser roles would be a different product.
 - **One active signup per email per event.** Emails are trimmed and lowercased before comparing, so `" Ben@Example.com"` counts as the same person as `ben@example.com`. After cancelling, a person can sign up again and goes to the back of the queue.
@@ -82,7 +97,7 @@ Browser
 - **Near-live, not instant.** Other visitors' changes appear within about 10 seconds while the page is open and visible, or straight away after a reload or your own action.
 - **The seeded "full" event's attendees can't be cancelled from the UI**, because their codes were never shown to anyone. Use the empty demo event, or create one, to try the full flow.
 
-## Key decisions and trade-offs
+### Key decisions and trade-offs
 
 - **Next.js App Router with REST Route Handlers instead of Server Actions.** Server Actions would have been faster to write. I chose an explicit HTTP contract with real status codes (400/404/409), one error shape, and handler tests, with a thin API over a service layer that's easy to test.
 - **SQLite with better-sqlite3.** One file, no setup, and real transactions. The trade-off is that it suits a single-server local deployment, not serverless or multiple instances. Moving to Postgres would keep the same service layer and use `SELECT … FOR UPDATE` or a serializable transaction for the same guarantee.
@@ -92,7 +107,7 @@ Browser
 - **Few dependencies:** Next, React, Tailwind, better-sqlite3 and Zod. Vitest is used for tests, and `jiti` lets the concurrency test's worker processes load the TypeScript services. There is no ORM, state library or component library.
 - **Live updates by polling, not WebSockets or SSE.** See "Extra feature" below.
 
-## Testing
+### Testing
 
 `npm test` runs 30 tests in 7 files. The service, route-handler, database and concurrency tests run against real temporary SQLite files with no database mocks. The validation and saved-code tests are pure unit tests with no database.
 
@@ -118,7 +133,7 @@ Browser
 - **The API tests stub only `connection()` from `next/server`**, which throws outside a real Next request. Everything else in each handler runs for real.
 - **No automated UI tests.** The UI was checked by hand in a browser. See below for who checked what.
 
-### Manual verification
+#### Manual verification
 
 **Performed by me (the author), in the browser:**
 - Created an event with capacity 1.
@@ -149,7 +164,7 @@ Browser
 
 **Commands run by the AI assistant:** `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`. It also ran `npm ci` and `npm run typecheck` in a fresh clone.
 
-## Extra feature: live waitlist updates
+### Extra feature: live waitlist updates
 
 **Why this one:** the brief's core promise is that the first person on the waitlist is "promoted automatically". Without live updates, a waitlisted person only finds out if they happen to reload. That is the gap users would notice first, and it adds no new data or API.
 
@@ -161,7 +176,7 @@ Browser
 - **The promotion notice only appears in the browser that holds the signup's code.** Someone who signed up on another device just sees the list update.
 - **The original "you joined the waitlist at position #N" message stays visible after promotion.** It holds the one-time cancellation code, so it isn't hidden. The new notice appears above the lists.
 
-## Remaining limitations
+### Remaining limitations
 
 - **Event management.** Anyone can create an event. There are no organiser accounts or controls to edit, delete or archive events. Signups stay open after the start time.
 - **Abuse prevention.** The app checks email format and uniqueness per event, but never verifies ownership. Without rate limits or bot protection, someone can fill an event with invented addresses or register using another person's email.
@@ -170,7 +185,7 @@ Browser
 - **Notifications.** The app sends no email. The event page polls every 10 seconds while visible, and only a browser with the saved code can show a personal promotion notice.
 - **Deployment and testing.** The app expects a single server with persistent SQLite storage. The concurrency test exercises the service directly. Browser flows and live updates have only been checked manually.
 
-## What I'd do next with more time
+### What I'd do next with more time
 
 **P1: Reliability and correctness.** These protect the flows the app exists for.
 - **End-to-end tests for signup, cancellation and promotion.** These flows are only checked by hand in the browser today. Automated tests would catch UI regressions that the service and API tests can't see.
@@ -184,18 +199,18 @@ Browser
 - **Keep SQLite while it does the job.** A single server with `BEGIN IMMEDIATE` handles this workload correctly, and the concurrency test checks that.
 - **Move to PostgreSQL only when real traffic, write contention or a multi-instance deployment calls for it.** Migrating earlier would add operational cost without solving a current problem.
 
-## AI usage
+### AI usage
 
 I used Codex for final verification and README edits. I used Claude Code during development, together with the Superpowers workflow: brainstorming the design, writing the plan, implementing with tests written first, and checking in the browser. The working log is in [`docs/AI_USAGE.md`](docs/AI_USAGE.md). The design and plan the AI worked from are in [`docs/superpowers/specs/`](docs/superpowers/specs/2026-12-20-seats-design.md) and [`docs/superpowers/plans/`](docs/superpowers/plans/2026-12-20-seats.md), next to my original [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md).
 
-### Moments where I rejected, corrected or significantly changed the AI's output
+#### Moments where I rejected, corrected or significantly changed the AI's output
 
 1. **I kept REST APIs instead of Server Actions.** To fit the 3-hour limit, the AI proposed dropping the REST layer and using Next.js Server Actions. I rejected that. This is a fullstack assessment, and I wanted to show API design, HTTP semantics, validation, error handling and separation of concerns. The result is thin Route Handlers over a service layer that is easy to test, with route-handler tests for 400/404/409.
 2. **The AI deleted the local demo database while my dev server was running.** During a UI pass, the AI ran `rm -rf data` to see fresh seed data while my dev server on port 3000 still had that SQLite file open. From then on, I told it to never delete or modify the app's database and to verify on a separate temporary database. Every later fresh-install and browser check ran against a scratch `SEATS_DB_PATH`.
 3. **I pushed the UI past a generic CRUD look.** The first working UI was functional but plain. I gave two rounds of design direction, limited strictly to the UI: an indigo palette, calendar date tiles, amber rather than red for full events, a collapsible cancel-by-code section, a two-column grid, and a Cancel action on the create form. I also set a 15-minute timebox for the second round.
 4. **I kept Node.js 24 as the runtime.** After reading the package requirements, the AI suggested documenting Node 22.12+ instead. I kept Node 24, because the installed ESLint needs at least 22.13 on the Node 22 release line, and 24 is the version actually tested.
 
-### What I didn't trust and checked myself
+#### What I didn't trust and checked myself
 
 I didn't take the waitlist logic, or the AI's reports that it worked, on trust. I checked the core flow myself in the browser:
 - Capacity 1, with Alice confirmed and Bob and Charlie waitlisted at #1 and #2.
@@ -204,7 +219,7 @@ I didn't take the waitlist logic, or the AI's reports that it worked, on trust. 
 
 I also ran the verification commands locally. Everything else under "Manual verification" was checked by the AI, not by me.
 
-### Independent reviews and corrections
+#### Independent reviews and corrections
 
 Two independent reviews ran before submission.
 
@@ -220,7 +235,7 @@ It also raised:
 - **The README overstated privacy and test coverage.** For example, it claimed cancellation codes never appear in any response, but the signup response returns the code once to the person who signed up. The README has been corrected.
 - **The cancel-code box said "Saved in this browser" even when saving had failed.** It now says so only when the save worked.
 
-### Problems the AI caught in its own output
+#### Problems the AI caught in its own output
 
 These are listed separately because the AI found them, not me:
 - A waitlist confirmation that showed a position that could go out of date.
@@ -228,14 +243,6 @@ These are listed separately because the AI found them, not me:
 - A unit test that passed even with the code broken.
 - Next.js 16 rejects the `dynamic` route export under Cache Components. It switched to `await connection()` before database reads, following the docs bundled with Next.js.
 
-## Time spent
+### Time spent
 
 Part 2 took approximately **2 hours and 45 minutes** in total. That includes planning, implementation, AI-assisted development, independent review, manual testing, the additional integration tests, the optional feature, and final documentation.
-
-## Part 1: Written answers
-
-My answers to the four Part 1 questions are in [`WRITTEN_ANSWERS.md`](WRITTEN_ANSWERS.md).
-
-Links:
-- GitHub: https://github.com/trinhcongdanh
-- LinkedIn: https://www.linkedin.com/in/trinhcongdanh/
