@@ -62,7 +62,13 @@ export function EventForm() {
         </Field>
       </div>
       <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-6 sm:flex-row sm:justify-end">
-        <Link href="/" className={btn.secondary} aria-disabled={pending || undefined}>
+        <Link
+          href="/"
+          className={`${btn.secondary} ${pending ? "pointer-events-none opacity-50" : ""}`}
+          aria-disabled={pending || undefined}
+          tabIndex={pending ? -1 : undefined}
+          onClick={(e) => pending && e.preventDefault()}
+        >
           Cancel
         </Link>
         <button type="submit" className={btn.primary} disabled={pending}>

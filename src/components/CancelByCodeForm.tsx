@@ -12,6 +12,8 @@ export function CancelByCodeForm({ eventId }: { eventId: number }) {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  // Open state is the user's alone, so clearing a message mid-resubmit can't collapse the panel.
+  const [open, setOpen] = useState(false);
   const [refreshing, startRefresh] = useTransition();
   const pending = sending || refreshing;
 
@@ -45,7 +47,7 @@ export function CancelByCodeForm({ eventId }: { eventId: number }) {
   }
 
   return (
-    <details className={`${card} group`} open={Boolean(message || error) || undefined}>
+    <details className={`${card} group`} open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-6 py-4 text-sm font-medium text-slate-700 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 [&::-webkit-details-marker]:hidden">
         Have a cancellation code?
         <svg aria-hidden viewBox="0 0 20 20" className="size-4 shrink-0 fill-slate-400 transition group-open:rotate-180">

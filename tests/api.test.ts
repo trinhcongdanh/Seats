@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { GET as getEvent } from "@/app/api/events/[eventId]/route";
 import { POST as cancel } from "@/app/api/events/[eventId]/cancel/route";
 import { POST as signup } from "@/app/api/events/[eventId]/signups/route";
-import { POST as createEventRoute } from "@/app/api/events/route";
+import { POST as createEventRoute, GET as listEventsRoute } from "@/app/api/events/route";
 import { getDb } from "@/lib/db";
 import { createEvent } from "@/lib/events.service";
 import { tempDbPath } from "./helpers";
@@ -80,5 +80,17 @@ describe("route handlers", () => {
     const text = await res.text();
     expect(text).toContain('"name":"A"');
     expect(text).not.toContain("private@x.com");
+  });
+});
+
+describe("event timestamps", () => {
+  test("POST /api/events stores startsAt as UTC and lists in true chronological order", async () => {
+    // 01:00 at +07:00 is 18:00Z the previous day: earlier than the 20:00Z event.
+    await createEventRoute(post({ title: "Later", startsAt: "2026-12-24T20:00:00Z", capacity: 1 }));
+    const res = await createEventRoute(post({ title: "Earlier", startsAt: "2026-12-25T01:00:00+07:00", capacity: 1 }));
+    expect(res.status).toBe(201);
+    expect((await res.json()).startsAt).toBe("2026-12-24T18:00:00.000Z");
+    const titles = (await (await listEventsRoute()).json()).map((e: { title: string }) => e.title);
+    expect(titles.indexOf("Earlier")).toBeLessThan(titles.indexOf("Later"));
   });
 });

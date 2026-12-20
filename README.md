@@ -87,15 +87,16 @@ Browser
 
 ## Testing
 
-`npm test` runs 22 tests in 5 files, all against real temporary SQLite files with no database mocks.
+`npm test` runs 28 tests in 6 files, all against real temporary SQLite files with no database mocks.
 
 | File | What it proves |
 |---|---|
 | `tests/signups.test.ts` (5) | At capacity 2 the third signup is waitlisted at #1. Duplicate email with different case or spacing is rejected. Signing up for a missing event saves nothing. The public event data has no emails, codes or hashes. Only the code's hash is stored. |
 | `tests/cancel.test.ts` (6) | Cancelling a confirmed person promotes the first waitlisted. Cancelling a waitlisted person promotes nobody and moves positions up. Cancelling with an empty waitlist frees a seat. A wrong code, or another event's code, changes nothing. Cancelling twice doesn't promote twice. Rejoining puts you at the back. |
-| `tests/api.test.ts` (7) | The real route handlers: 400 for bad input, broken JSON and malformed ids (`abc`, `1.5`, `0`), 409 for duplicates, 404 for a wrong code, and no email in GET responses. |
+| `tests/api.test.ts` (8) | The real route handlers: 400 for bad input, broken JSON and malformed ids (`abc`, `1.5`, `0`), 409 for duplicates, 404 for a wrong code, no email in GET responses, and a `+07:00` start time stored as UTC and listed in true time order. |
 | `tests/db.test.ts` (3) | Creating the schema twice is safe, the database rejects capacity 0, and demo data is seeded only once. |
-| `tests/validation.test.ts` (1) | Validation errors map to the right form fields for inline messages. |
+| `tests/validation.test.ts` (3) | Validation errors map to the right form fields. Start times with an offset are normalized to UTC. Event ids must be positive safe integers, so `9007199254740992`, `01`, `1e3` and similar are rejected. |
+| `tests/savedCodes.test.ts` (3) | Browser-saved cancel codes are removed only when the page proves that signup was cancelled, so an out-of-date cached page can't delete a newer code. |
 
 **Why these tests:** the real risk in this app is corrupted seat or queue state and leaked private data, not how buttons look. So the tests target allocation, FIFO promotion, cancel ownership, idempotency and duplicate prevention, all with the real SQL and transactions. The route-handler tests pin the HTTP contract.
 

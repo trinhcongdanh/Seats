@@ -3,7 +3,9 @@ import { AppError } from "./errors";
 
 export const createEventSchema = z.object({
   title: z.string().trim().min(1, "Title is required.").max(120, "Title must be at most 120 characters."),
-  startsAt: z.iso.datetime({ offset: true, error: "Date and time must be a valid ISO timestamp." }),
+  startsAt: z.iso
+    .datetime({ offset: true, error: "Date and time must be a valid ISO timestamp." })
+    .transform((s) => new Date(s).toISOString()), // store UTC so string ORDER BY is chronological
   capacity: z
     .number({ error: "Capacity must be a number." })
     .int("Capacity must be a whole number.")
@@ -25,8 +27,9 @@ export const cancelSchema = z.object({
 });
 
 export function parseId(raw: string): number {
-  if (!/^[1-9]\d{0,15}$/.test(raw)) throw new AppError("invalid", "invalid_id", "Invalid event id.");
-  return Number(raw);
+  const id = Number(raw);
+  if (!/^[1-9]\d*$/.test(raw) || !Number.isSafeInteger(id)) throw new AppError("invalid", "invalid_id", "Invalid event id.");
+  return id;
 }
 
 /** First error message per top-level field, for inline form errors. */
