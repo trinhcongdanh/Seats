@@ -11,7 +11,7 @@ Built for the MOVIQ CONNECT Fullstack Engineer assessment (Part 2).
 
 ## Run locally
 
-Requires **Node.js 24** (see `.nvmrc`). No external services. The database is a local SQLite file.
+Requires **Node.js 24** (see `.nvmrc`), which is the version this project is tested on. No external services. The database is a local SQLite file.
 
 ```bash
 npm ci
@@ -103,17 +103,35 @@ Browser
 **Gaps, stated honestly:**
 - **No concurrency test.** better-sqlite3 is synchronous inside one Node process, so overlapping HTTP requests are already handled one at a time, and a race test couldn't fail. Correctness across processes relies on `BEGIN IMMEDIATE` plus the unique index.
 - **The API tests stub only `connection()` from `next/server`**, which throws outside a real Next request. Everything else in each handler runs for real.
-- **No automated UI tests.** I checked the UI by hand in a browser. I ran the full flow below at desktop width, and checked the layout of all three pages at 375px mobile width:
-  - created an event with capacity 2
-  - signed up four people (two confirmed, two waitlisted)
-  - tried a duplicate email with different case and spacing (rejected)
-  - cancelled the first person, and the first on the waitlist was promoted
-  - cancelled by pasting a code, and cancelled the same code twice
-  - opened unknown event URLs (404 page)
-  - reloaded the page and restarted the production server, and the data persisted
-  - checked keyboard Tab order and visible focus
+- **No automated UI tests.** The UI was checked by hand in a browser. See below for who checked what.
+
+### Manual verification
+
+**Performed by me (the author), in the browser:**
+- Created an event with capacity 1.
+- Registered Alice, who was confirmed.
+- Bob and Charlie joined the waitlist at positions #1 and #2.
+- Cancelling Alice automatically promoted Bob and moved Charlie to #1.
+- After refreshing the page, the registration states and cancellation controls were still there.
+- I also ran the local verification commands myself.
+
+**Performed by the AI assistant (Claude Code), using its built-in browser:** these checks ran against the production build (`next start`) with `SEATS_DB_PATH` pointing at a scratch database. The app's own `data/` database was not touched.
+- Fresh install seeded the two demo events.
+- Created an event with capacity 2, and signed up four people (two confirmed, two waitlisted).
+- A duplicate email with different case and spacing was rejected.
+- Cancelling the first confirmed person promoted the first on the waitlist.
+- Cancelled by pasting a code, and cancelled the same code a second time.
+- Unknown event URLs showed the 404 page.
+- The state survived a reload and a restart of the production server.
+- Checked keyboard Tab order and focus handling.
+- Checked the layout of all three pages at 1280px and 375px.
+- Simulated a browser that refuses to save to localStorage.
+
+**Commands run by the AI assistant:** `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`. It also ran `npm ci` and `npm run typecheck` in a fresh clone.
 
 ## Not done / next steps
+
+I did not add the optional extra feature from the brief.
 
 - **Organiser accounts**, so only the creator can edit or delete events and see attendee emails.
 - **Email delivery** for confirmations, the cancellation code, and "you've been promoted" notices.
@@ -126,31 +144,62 @@ Browser
 
 ## AI usage
 
-I used Claude Code throughout: for brainstorming the design, writing the plan, implementation with tests written first, and browser checks. The working log is in [`docs/AI_USAGE.md`](docs/AI_USAGE.md). The design and plan it worked from are in [`docs/superpowers/specs/`](docs/superpowers/specs/2026-12-20-seats-design.md) and [`docs/superpowers/plans/`](docs/superpowers/plans/2026-12-20-seats.md), next to my original [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md).
+I used Claude Code throughout, together with the Superpowers workflow: brainstorming the design, writing the plan, implementing with tests written first, and checking in the browser. The working log is in [`docs/AI_USAGE.md`](docs/AI_USAGE.md). The design and plan the AI worked from are in [`docs/superpowers/specs/`](docs/superpowers/specs/2026-12-20-seats-design.md) and [`docs/superpowers/plans/`](docs/superpowers/plans/2026-12-20-seats.md), next to my original [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md).
 
-Moments where I rejected or changed what the AI produced:
+### Moments where I rejected, corrected or significantly changed the AI's output
 
-1. **REST API instead of Server Actions.** To save time, the AI proposed replacing the API layer with Next.js Server Actions. I rejected that because I wanted the submission to show API design, HTTP semantics, validation and error handling. It now uses thin Route Handlers over a service layer, plus route-handler tests.
-   <!-- TODO(candidate): add how you verified / any detail in your own words -->
-2. **The UI looked like a generic CRUD demo.** The first working UI was functional but plain. I sent two rounds of design direction: an indigo palette, calendar date tiles, amber instead of red for "full", a collapsible cancel-by-code section, and a two-column grid. It now reads as a product rather than an admin screen.
-   <!-- TODO(candidate): your own words -->
-3. **It deleted the local dev database.** During the design pass, the AI deleted `data/` to see fresh demo data while my dev server was still running. For final verification I told it to use a separate temporary database and never delete or change the app's database. The fresh-install check described under Testing ran against a scratch `SEATS_DB_PATH`.
-   <!-- TODO(candidate): confirm / adjust -->
+1. **I kept REST APIs instead of Server Actions.** To fit the 3-hour limit, the AI proposed dropping the REST layer and using Next.js Server Actions. I rejected that. This is a fullstack assessment, and I wanted to show API design, HTTP semantics, validation, error handling and separation of concerns. The result is thin Route Handlers over a service layer that is easy to test, with route-handler tests for 400/404/409.
+2. **The AI deleted the local demo database while my dev server was running.** During a UI pass, the AI ran `rm -rf data` to see fresh seed data while my dev server on port 3000 still had that SQLite file open. From then on, I told it to never delete or modify the app's database and to verify on a separate temporary database. Every later fresh-install and browser check ran against a scratch `SEATS_DB_PATH`.
+3. **I pushed the UI past a generic CRUD look.** The first working UI was functional but plain. I gave two rounds of design direction, limited strictly to the UI: an indigo palette, calendar date tiles, amber rather than red for full events, a collapsible cancel-by-code section, a two-column grid, and a Cancel action on the create form. I also set a 15-minute timebox for the second round.
+4. **I kept Node.js 24 as the runtime.** After reading the package requirements, the AI suggested documenting Node 22.12+ instead. I kept Node 24, because the installed ESLint needs at least 22.13 on the Node 22 release line, and 24 is the version actually tested.
 
-What I didn't trust and checked myself:
+### What I didn't trust and checked myself
 
-<!-- TODO(candidate): list what you personally checked, e.g. reading the two transaction functions in src/lib/signups.service.ts, trying the waitlist flow in the browser, confirming no emails appear in API responses. -->
+I didn't take the waitlist logic, or the AI's reports that it worked, on trust. I checked the core flow myself in the browser:
+- Capacity 1, with Alice confirmed and Bob and Charlie waitlisted at #1 and #2.
+- Cancelling Alice promoted Bob and moved Charlie to #1.
+- The state and the cancellation controls survived a refresh.
 
-The AI also caught and fixed some of its own mistakes, which I reviewed:
-- A waitlist message that showed an outdated position.
+I also ran the verification commands locally. Everything else under "Manual verification" was checked by the AI, not by me.
+
+### Independent reviews and corrections
+
+Two independent reviews ran before submission.
+
+**A fresh-context reviewer agent found no critical issues.** It checked correctness, security and the plan's risky input cases. It raised one important issue:
+- **A saved cancel code could be deleted.** The browser-cleanup step could remove a newer signup's cancel code when a cached, out-of-date event page was shown. The fix removes a code only when the page proves that signup was cancelled. A regression test was added.
+
+It also raised:
+- **Lost keyboard focus** in the Cancel → Confirm/Keep flow and on form submit. Fixed.
+- **Four minor issues**, all fixed afterwards. Start times are normalized to UTC, event ids must be positive safe integers, the cancel-by-code panel no longer collapses when resubmitting, and the create form's Cancel is inert while submitting. Each server-side fix has a regression test.
+
+**A second independent review found three problems:**
+- **Typecheck failed on a clean checkout.** `npm run typecheck` failed with `Cannot find name 'LayoutProps'`, because Next.js only generates route types during dev or build. The script now runs `next typegen` first. This was confirmed in a fresh clone.
+- **The README overstated privacy and test coverage.** For example, it claimed cancellation codes never appear in any response, but the signup response returns the code once to the person who signed up. The README has been corrected.
+- **The cancel-code box said "Saved in this browser" even when saving had failed.** It now says so only when the save worked.
+
+### Problems the AI caught in its own output
+
+These are listed separately because the AI found them, not me:
+- A waitlist confirmation that showed a position that could go out of date.
 - A Tab order that didn't match the mobile layout.
 - A unit test that passed even with the code broken.
-- A Next.js 16 caching problem, where `dynamic` exports aren't allowed under Cache Components. It switched to `connection()`, following the docs bundled with Next.js.
+- Next.js 16 rejects the `dynamic` route export under Cache Components. It switched to `await connection()` before database reads, following the docs bundled with Next.js.
 
 ## Time spent
 
-<!-- TODO(candidate): actual elapsed time, e.g. "about X hours: planning Y, build Z, review W" -->
+About **1 hour 55 minutes** on Part 2, within the 3-hour limit:
+
+| Phase | Time |
+|---|---|
+| Planning and brainstorming | 28 min |
+| Implementation | 46 min |
+| Review, testing and documentation | 41 min |
 
 ## Part 1: Written answers
 
-<!-- TODO(candidate): answers to the four Part 1 questions (3–6 sentences each) and links to your GitHub/portfolio. -->
+My answers to the four Part 1 questions are in [`WRITTEN_ANSWERS.md`](WRITTEN_ANSWERS.md).
+
+Links:
+- GitHub: https://github.com/trinhcongdanh
+- LinkedIn: https://linkedin.com/in/trinhcongdanh

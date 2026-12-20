@@ -47,3 +47,7 @@ data/
 *.db
 *.db-wal
 *.db-shm
+
+# local preview config and any assessment PDFs
+.claude/launch.json
+*.pdf
