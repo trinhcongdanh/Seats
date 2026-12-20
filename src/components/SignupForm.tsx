@@ -72,7 +72,7 @@ export function SignupForm({ eventId, isFull }: { eventId: number; isFull: boole
               ? "Your seat is reserved."
               : "You'll be confirmed automatically when a seat frees up. Your live position is shown in the waitlist."}
           </Alert>
-          <CodeBox code={result.cancellationCode} />
+          <CodeBox code={result.cancellationCode} saved={result.saved} />
         </div>
       )}
 
@@ -92,13 +92,15 @@ export function SignupForm({ eventId, isFull }: { eventId: number; isFull: boole
   );
 }
 
-function CodeBox({ code }: { code: string }) {
+function CodeBox({ code, saved }: { code: string; saved: boolean }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
       <p className="text-sm font-medium text-slate-900">Your cancellation code</p>
       <p className="mt-1 text-xs text-slate-600">
-        Saved in this browser. Keep a copy to cancel from another device — it&apos;s shown only once.
+        {saved
+          ? "Saved in this browser. Keep a copy to cancel from another device — it's shown only once."
+          : "This browser couldn't save it. Copy it now — it's shown only once and you'll need it to cancel."}
       </p>
       <div className="mt-3 flex items-center gap-2">
         <code className="min-w-0 flex-1 truncate rounded-md border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-800" title={code}>

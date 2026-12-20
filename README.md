@@ -28,7 +28,7 @@ Seeding only runs when the database has no events, so restarting never duplicate
 Other commands:
 
 ```bash
-npm test            # Vitest: services, route handlers, and validation against real SQLite files
+npm test            # Vitest: services, route handlers, validation and saved-code logic
 npm run lint
 npm run typecheck
 npm run build && npm start   # production build
@@ -67,8 +67,8 @@ Browser
 
 - **No accounts.** Anyone can create events and sign up. The brief doesn't mention authentication, and organiser roles would be a different product.
 - **One active signup per email per event.** Emails are trimmed and lowercased before comparing, so `" Ben@Example.com"` counts as the same person as `ben@example.com`. After cancelling, a person can sign up again and goes to the back of the queue.
-- **Names are public, emails are private.** The event page shows names and waitlist positions as the brief asks. Emails, cancellation codes and code hashes never appear in any API response or page.
-- **Owning a signup means holding its cancellation code.** At signup you get a random 32-byte code. Only its SHA-256 hash is stored. The code is shown once and also saved in your browser (localStorage), so your own rows get a **Cancel** button. Pasting the code into "Have a cancellation code?" works from any other device.
+- **Names are public, emails are private.** The event page shows names and waitlist positions as the brief asks. Emails and code hashes never appear in any API response or page. A cancellation code is returned only once, in the signup response to the person who signed up, and is shown only to them. It never appears in event data, attendee lists, URLs or logs.
+- **Owning a signup means holding its cancellation code.** At signup you get a random 32-byte code. Only its SHA-256 hash is stored. The code is shown once and, if the browser allows it, saved in localStorage, so your own rows get a **Cancel** button. If saving fails, the page says so and asks you to copy the code. Pasting the code into "Have a cancellation code?" works from any other device.
 - **The waitlist is first come, first served by registration order**, meaning the database id. It doesn't use browser timestamps.
 - **Cancelling from the waitlist** just removes that person and moves everyone behind them up. Only cancelling a confirmed seat triggers a promotion. Cancelling twice changes nothing.
 - **Times:** the creator enters local time, which is stored as UTC and shown in each viewer's timezone with its abbreviation.
@@ -87,13 +87,13 @@ Browser
 
 ## Testing
 
-`npm test` runs 28 tests in 6 files, all against real temporary SQLite files with no database mocks.
+`npm test` runs 28 tests in 6 files. The service, route-handler and database tests run against real temporary SQLite files with no database mocks. The validation and saved-code tests are pure unit tests with no database.
 
 | File | What it proves |
 |---|---|
 | `tests/signups.test.ts` (5) | At capacity 2 the third signup is waitlisted at #1. Duplicate email with different case or spacing is rejected. Signing up for a missing event saves nothing. The public event data has no emails, codes or hashes. Only the code's hash is stored. |
 | `tests/cancel.test.ts` (6) | Cancelling a confirmed person promotes the first waitlisted. Cancelling a waitlisted person promotes nobody and moves positions up. Cancelling with an empty waitlist frees a seat. A wrong code, or another event's code, changes nothing. Cancelling twice doesn't promote twice. Rejoining puts you at the back. |
-| `tests/api.test.ts` (8) | The real route handlers: 400 for bad input, broken JSON and malformed ids (`abc`, `1.5`, `0`), 409 for duplicates, 404 for a wrong code, no email in GET responses, and a `+07:00` start time stored as UTC and listed in true time order. |
+| `tests/api.test.ts` (8) | The real route handlers: 400 for bad input, broken JSON and malformed ids (`abc`, `1.5`, `0`), 409 for duplicates, 404 for a wrong code, no email in the GET event-detail response, and a `+07:00` start time stored as UTC and listed in true time order. |
 | `tests/db.test.ts` (3) | Creating the schema twice is safe, the database rejects capacity 0, and demo data is seeded only once. |
 | `tests/validation.test.ts` (3) | Validation errors map to the right form fields. Start times with an offset are normalized to UTC. Event ids must be positive safe integers, so `9007199254740992`, `01`, `1e3` and similar are rejected. |
 | `tests/savedCodes.test.ts` (3) | Browser-saved cancel codes are removed only when the page proves that signup was cancelled, so an out-of-date cached page can't delete a newer code. |
@@ -103,7 +103,7 @@ Browser
 **Gaps, stated honestly:**
 - **No concurrency test.** better-sqlite3 is synchronous inside one Node process, so overlapping HTTP requests are already handled one at a time, and a race test couldn't fail. Correctness across processes relies on `BEGIN IMMEDIATE` plus the unique index.
 - **The API tests stub only `connection()` from `next/server`**, which throws outside a real Next request. Everything else in each handler runs for real.
-- **No automated UI tests.** I checked the UI by hand in a browser at 1280px and 375px:
+- **No automated UI tests.** I checked the UI by hand in a browser. I ran the full flow below at desktop width, and checked the layout of all three pages at 375px mobile width:
   - created an event with capacity 2
   - signed up four people (two confirmed, two waitlisted)
   - tried a duplicate email with different case and spacing (rejected)
